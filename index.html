@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공지 메모장</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500&family=Nanum+Gothic+Coding&display=swap');
+
+:root{
+  /* ▼ 색은 여기서만 바꾸면 됩니다 */
+  --bg:#f3f3f3;
+  --paper:#ffffff;
+  --border:#d9d9d9;
+  --text:#1f1f1f;
+  --sub:#6b6b6b;
+  --point:#3fa7a3;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  min-height:100vh;padding:40px 16px;
+  background:#e9ebec;
+  font-family:'Noto Sans KR','Segoe UI',sans-serif;color:var(--text);
+}
+
+/* 상단 도구 */
+.tools{max-width:560px;margin:0 auto 14px;display:flex;gap:8px;align-items:center}
+.tools p{font-size:12px;color:var(--sub);margin-right:auto}
+.tools button{
+  font:500 12.5px 'Noto Sans KR',sans-serif;
+  padding:8px 16px;border-radius:6px;cursor:pointer;
+  border:1px solid var(--border);background:var(--paper);color:var(--text);
+}
+.tools button.main{background:var(--point);border-color:var(--point);color:#fff}
+
+/* 메모장 창 */
+.npad{
+  max-width:560px;margin:0 auto;
+  background:var(--bg);
+  border:1px solid var(--border);border-radius:8px;overflow:hidden;
+  box-shadow:0 10px 30px -12px rgba(0,0,0,.25);
+}
+.bar{display:flex;align-items:flex-end;height:40px;padding-left:8px}
+.tab{
+  display:flex;align-items:center;gap:8px;
+  height:32px;padding:0 14px;min-width:170px;
+  background:var(--paper);border-radius:6px 6px 0 0;font-size:12px;
+}
+.ico{width:13px;height:15px;border:1.5px solid var(--point);border-radius:2px;position:relative;flex:none}
+.ico::after{content:"";position:absolute;left:2px;right:2px;top:4px;height:5px;
+  border-top:1.5px solid var(--point);border-bottom:1.5px solid var(--point)}
+.name{outline:none;white-space:nowrap;min-width:20px}
+.tab .x,.plus,.win i{position:relative;flex:none}
+.tab .x{margin-left:auto;width:10px;height:10px}
+.plus{width:38px;height:32px}
+.tab .x::before,.tab .x::after{content:"";position:absolute;left:0;top:50%;width:10px;height:1px;background:var(--sub)}
+.tab .x::before{transform:rotate(45deg)}.tab .x::after{transform:rotate(-45deg)}
+.plus::before,.plus::after{content:"";position:absolute;left:14px;top:15.5px;width:11px;height:1px;background:var(--sub)}
+.plus::after{transform:rotate(90deg)}
+.win{margin-left:auto;display:flex;align-self:flex-start}
+.win i{width:44px;height:32px}
+.win i::before{content:"";position:absolute;left:17px;top:15.5px;width:10px;height:1px;background:var(--sub)}
+.win i:nth-child(2)::before{top:11px;height:10px;background:none;border:1px solid var(--sub);box-sizing:border-box}
+.win i:nth-child(3)::before,.win i:nth-child(3)::after{content:"";position:absolute;left:17px;top:15.5px;width:10px;height:1px;background:var(--sub);transform:rotate(45deg)}
+.win i:nth-child(3)::after{transform:rotate(-45deg)}
+
+.menu{display:flex;gap:2px;height:30px;align-items:center;padding:0 8px;background:var(--paper);border-bottom:1px solid #ececec}
+.menu span{padding:0 10px;font-size:12.5px}
+
+.body{
+  display:block;width:100%;min-height:240px;resize:none;overflow:hidden;
+  border:0;outline:none;background:var(--paper);color:var(--text);
+  padding:16px 20px 22px;
+  font:14px/24.5px 'Nanum Gothic Coding','Consolas',monospace;
+  white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;
+}
+.status{display:flex;height:28px;align-items:center;font-size:11.5px;color:var(--sub);background:var(--bg)}
+.status span{padding:0 14px;border-left:1px solid var(--border);line-height:14px}
+.status span:first-child{border:0;margin-right:auto}
+</style>
+</head>
+<body>
+
+<div class="tools">
+  <p>탭 이름과 본문을 눌러 바로 작성하세요.</p>
+  <button id="reset">지우기</button>
+  <button id="save" class="main">이미지로 저장</button>
+</div>
+
+<div class="npad" id="pad">
+  <div class="bar">
+    <div class="tab" id="tab"><i class="ico"></i><span class="name" id="name" contenteditable="true" spellcheck="false">공지.txt</span><i class="x"></i></div>
+    <i class="plus" id="plus"></i>
+    <div class="win" id="win"><i></i><i></i><i></i></div>
+  </div>
+  <div class="menu" id="menu"><span>파일</span><span>편집</span><span>보기</span></div>
+  <textarea class="body" id="body" spellcheck="false">[ 공지 ]
+
+여기에 공지 내용을 적어주세요.
+엔터 친 그대로 줄이 바뀝니다.
+
+- 항목 하나
+- 항목 둘
+
+※ 주의사항을 적어주세요.</textarea>
+  <div class="status" id="status"><span id="pos">줄 1, 열 1</span><span>100%</span><span>Windows (CRLF)</span><span>UTF-8</span></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const pad = $('pad'), ta = $('body'), nameEl = $('name');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* 본문 높이 자동 맞춤 + 줄/열 표시 */
+function grow(){ ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; }
+function pos(){
+  const t = ta.value.slice(0, ta.selectionStart).split('\n');
+  $('pos').textContent = `줄 ${t.length}, 열 ${t[t.length-1].length + 1}`;
+}
+ta.addEventListener('input', () => { grow(); pos(); });
+['keyup','click','focus'].forEach(e => ta.addEventListener(e, pos));
+window.addEventListener('resize', grow);
+document.fonts.ready.then(grow); grow();
+
+/* 탭 이름: 엔터 막기, 붙여넣기는 글자만 */
+nameEl.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nameEl.blur(); } });
+nameEl.addEventListener('paste', e => {
+  e.preventDefault();
+  document.execCommand('insertText', false, (e.clipboardData.getData('text') || '').replace(/\s+/g,' '));
+});
+
+$('reset').onclick = () => { ta.value = ''; grow(); pos(); ta.focus(); };
+
+/* ---------- 이미지 저장 ---------- */
+const rel = el => { const a = pad.getBoundingClientRect(), b = el.getBoundingClientRect();
+  return { x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height }; };
+
+function rr(ctx, x, y, w, h, r){
+  const [tl, tr, br, bl] = Array.isArray(r) ? r : [r, r, r, r];
+  ctx.beginPath();
+  ctx.moveTo(x + tl, y); ctx.lineTo(x + w - tr, y); ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+  ctx.lineTo(x + w, y + h - br); ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+  ctx.lineTo(x + bl, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+  ctx.lineTo(x, y + tl); ctx.quadraticCurveTo(x, y, x + tl, y); ctx.closePath();
+}
+function line(ctx, x1, y1, x2, y2){ ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+function cross(ctx, cx, cy, s){ line(ctx, cx - s, cy - s, cx + s, cy + s); line(ctx, cx - s, cy + s, cx + s, cy - s); }
+
+function wrap(ctx, text, maxW){
+  const out = [];
+  for (const para of text.split('\n')){
+    const words = para.match(/[^ ]+ *| +/g) || [];
+    let ln = '';
+    for (const w of words){
+      if (ln === '' || ctx.measureText((ln + w).trimEnd()).width <= maxW) ln += w;
+      else { out.push(ln); ln = w; }
+      while (ctx.measureText(ln.trimEnd()).width > maxW){
+        let i = 1;
+        while (i < ln.length && ctx.measureText(ln.slice(0, i + 1)).width <= maxW) i++;
+        out.push(ln.slice(0, i)); ln = ln.slice(i);
+      }
+    }
+    out.push(ln);
+  }
+  return out;
+}
+
+$('save').onclick = async () => {
+  const BODY_FONT = '14px "Nanum Gothic Coding", Consolas, monospace';
+  const UI = s => `${s}px "Noto Sans KR", "Segoe UI", sans-serif`;
+  const sample = ta.value + nameEl.textContent + '파일편집보기줄열';
+  try { await Promise.all([document.fonts.load(BODY_FONT, ta.value || 'a'), document.fonts.load(UI(12), sample)]); } catch(e){}
+
+  const W = pad.offsetWidth, H = pad.offsetHeight, M = 28, S = 2;
+  const cv = document.createElement('canvas');
+  cv.width = (W + M * 2) * S; cv.height = (H + M * 2) * S;
+  const ctx = cv.getContext('2d');
+  ctx.scale(S, S); ctx.translate(M, M);
+  const C = { bg: css('--bg'), paper: css('--paper'), border: css('--border'), text: css('--text'), sub: css('--sub'), point: css('--point') };
+
+  // 그림자 + 창
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 10;
+  rr(ctx, 0, 0, W, H, 8); ctx.fillStyle = C.bg; ctx.fill(); ctx.restore();
+  ctx.save(); rr(ctx, 0, 0, W, H, 8); ctx.clip();
+  ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
+
+  // 탭
+  const t = rel($('tab'));
+  rr(ctx, t.x, t.y, t.w, t.h, [6, 6, 0, 0]); ctx.fillStyle = C.paper; ctx.fill();
+  const ic = rel(document.querySelector('.ico'));
+  ctx.strokeStyle = C.point; ctx.lineWidth = 1.5;
+  rr(ctx, ic.x + .75, ic.y + .75, ic.w - 1.5, ic.h - 1.5, 2); ctx.stroke();
+  line(ctx, ic.x + 3.5, ic.y + 5.5, ic.x + ic.w - 3.5, ic.y + 5.5);
+  line(ctx, ic.x + 3.5, ic.y + 9.5, ic.x + ic.w - 3.5, ic.y + 9.5);
+  const n = rel(nameEl);
+  ctx.fillStyle = C.text; ctx.font = UI(12); ctx.fillText(nameEl.textContent, n.x, n.y + n.h / 2);
+  ctx.strokeStyle = C.sub; ctx.lineWidth = 1;
+  const x = rel(document.querySelector('.tab .x')); cross(ctx, x.x + 5, x.y + 5, 3.5);
+  const p = rel($('plus')); line(ctx, p.x + 14, p.y + 16, p.x + 25, p.y + 16); line(ctx, p.x + 19.5, p.y + 10.5, p.x + 19.5, p.y + 21.5);
+  const wb = [...$('win').children].map(rel);
+  line(ctx, wb[0].x + 17, wb[0].y + 16, wb[0].x + 27, wb[0].y + 16);
+  ctx.strokeRect(wb[1].x + 17.5, wb[1].y + 11.5, 9, 9);
+  cross(ctx, wb[2].x + 22, wb[2].y + 16, 3.5);
+
+  // 메뉴
+  const m = rel($('menu'));
+  ctx.fillStyle = C.paper; ctx.fillRect(m.x, m.y, m.w, m.h);
+  ctx.fillStyle = '#ececec'; ctx.fillRect(m.x, m.y + m.h - 1, m.w, 1);
+  ctx.fillStyle = C.text; ctx.font = UI(12.5);
+  [...$('menu').children].forEach(s => { const r = rel(s); ctx.fillText(s.textContent, r.x + 10, r.y + r.h / 2); });
+
+  // 본문
+  const b = rel(ta);
+  ctx.fillStyle = C.paper; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.fillStyle = C.text; ctx.font = BODY_FONT;
+  wrap(ctx, ta.value, b.w - 40).forEach((l, i) => ctx.fillText(l, b.x + 20, b.y + 16 + i * 24.5 + 12.25));
+
+  // 상태 표시줄
+  ctx.font = UI(11.5);
+  [...$('status').children].forEach((s, i) => {
+    const r = rel(s);
+    if (i) { ctx.fillStyle = C.border; ctx.fillRect(r.x, r.y + r.h / 2 - 7, 1, 14); }
+    ctx.fillStyle = C.sub; ctx.fillText(s.textContent, r.x + 14, r.y + r.h / 2);
+  });
+  ctx.restore();
+
+  // 테두리
+  rr(ctx, .5, .5, W - 1, H - 1, 8); ctx.strokeStyle = C.border; ctx.lineWidth = 1; ctx.stroke();
+
+  const file = (nameEl.textContent.trim() || '공지').replace(/\.txt$/i, '').replace(/[\\/:*?"<>|]/g, '') + '.png';
+  cv.toBlob(blob => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = file;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }, 'image/png');
+};
+</script>
+</body>
+</html>
