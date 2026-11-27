@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>공지 메모장</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500&family=Nanum+Gothic+Coding&display=swap');
@@ -24,11 +24,11 @@ body{
 }
 
 /* 상단 도구 */
-.tools{max-width:560px;margin:0 auto 14px;display:flex;gap:8px;align-items:center}
+.tools{max-width:560px;margin:0 auto 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .tools p{font-size:12px;color:var(--sub);margin-right:auto}
 .tools button{
   font:500 12.5px 'Noto Sans KR',sans-serif;
-  padding:8px 16px;border-radius:6px;cursor:pointer;
+  padding:8px 16px;border-radius:6px;cursor:pointer;white-space:nowrap;
   border:1px solid var(--border);background:var(--paper);color:var(--text);
 }
 .tools button.main{background:var(--point);border-color:var(--point);color:#fff}
@@ -49,7 +49,7 @@ body{
 .ico{width:13px;height:15px;border:1.5px solid var(--point);border-radius:2px;position:relative;flex:none}
 .ico::after{content:"";position:absolute;left:2px;right:2px;top:4px;height:5px;
   border-top:1.5px solid var(--point);border-bottom:1.5px solid var(--point)}
-.name{outline:none;white-space:nowrap;min-width:20px}
+.name{outline:none;white-space:nowrap;min-width:20px;overflow:hidden;text-overflow:clip}
 .tab .x,.plus,.win i{position:relative;flex:none}
 .tab .x{margin-left:auto;width:10px;height:10px}
 .plus{width:38px;height:32px}
@@ -74,9 +74,27 @@ body{
   font:14px/24.5px 'Nanum Gothic Coding','Consolas',monospace;
   white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;
 }
-.status{display:flex;height:28px;align-items:center;font-size:11.5px;color:var(--sub);background:var(--bg)}
+.status{display:flex;height:28px;white-space:nowrap;align-items:center;font-size:11.5px;color:var(--sub);background:var(--bg)}
 .status span{padding:0 14px;border-left:1px solid var(--border);line-height:14px}
 .status span:first-child{border:0;margin-right:auto}
+
+/* ▼ 모바일 */
+@media (max-width:480px){
+  body{padding:24px 12px}
+  .tools p{width:100%}
+  .tools button:first-of-type{margin-left:auto}
+  .tab{min-width:0;flex:0 1 auto;padding:0 10px;gap:6px}
+  .tab .x{margin-left:4px}
+  .plus{width:30px}
+  .plus::before,.plus::after{left:10px}
+  .win i{width:34px}
+  .win i::before,.win i:nth-child(3)::before,.win i:nth-child(3)::after{left:12px}
+  .menu{padding:0 4px}
+  .menu span{padding:0 8px}
+  .body{padding:14px 16px 20px}
+  .status{font-size:11px}
+  .status span{padding:0 9px}
+}
 </style>
 </head>
 <body>
@@ -171,7 +189,8 @@ $('save').onclick = async () => {
   const sample = ta.value + nameEl.textContent + '파일편집보기줄열';
   try { await Promise.all([document.fonts.load(BODY_FONT, ta.value || 'a'), document.fonts.load(UI(12), sample)]); } catch(e){}
 
-  const W = pad.offsetWidth, H = pad.offsetHeight, M = 28, S = 2;
+  const W = pad.offsetWidth, H = pad.offsetHeight, M = 28, S = Math.min(3, Math.max(2, Math.ceil(window.devicePixelRatio || 1)));
+  const px = (el, k) => parseFloat(getComputedStyle(el)[k]) || 0;
   const cv = document.createElement('canvas');
   cv.width = (W + M * 2) * S; cv.height = (H + M * 2) * S;
   const ctx = cv.getContext('2d');
@@ -193,34 +212,39 @@ $('save').onclick = async () => {
   line(ctx, ic.x + 3.5, ic.y + 5.5, ic.x + ic.w - 3.5, ic.y + 5.5);
   line(ctx, ic.x + 3.5, ic.y + 9.5, ic.x + ic.w - 3.5, ic.y + 9.5);
   const n = rel(nameEl);
-  ctx.fillStyle = C.text; ctx.font = UI(12); ctx.fillText(nameEl.textContent, n.x, n.y + n.h / 2);
+  ctx.save(); ctx.beginPath(); ctx.rect(n.x, n.y - 4, n.w, n.h + 8); ctx.clip();
+  ctx.fillStyle = C.text; ctx.font = UI(12); ctx.fillText(nameEl.textContent, n.x, n.y + n.h / 2); ctx.restore();
   ctx.strokeStyle = C.sub; ctx.lineWidth = 1;
   const x = rel(document.querySelector('.tab .x')); cross(ctx, x.x + 5, x.y + 5, 3.5);
-  const p = rel($('plus')); line(ctx, p.x + 14, p.y + 16, p.x + 25, p.y + 16); line(ctx, p.x + 19.5, p.y + 10.5, p.x + 19.5, p.y + 21.5);
+  const p = rel($('plus'));
+  const pl = parseFloat(getComputedStyle($('plus'), '::before').left) || 14, pcx = p.x + pl + 5.5, pcy = p.y + 16;
+  line(ctx, pcx - 5.5, pcy, pcx + 5.5, pcy); line(ctx, pcx, pcy - 5.5, pcx, pcy + 5.5);
   const wb = [...$('win').children].map(rel);
-  line(ctx, wb[0].x + 17, wb[0].y + 16, wb[0].x + 27, wb[0].y + 16);
-  ctx.strokeRect(wb[1].x + 17.5, wb[1].y + 11.5, 9, 9);
-  cross(ctx, wb[2].x + 22, wb[2].y + 16, 3.5);
+  const wl = parseFloat(getComputedStyle($('win').children[0], '::before').left) || 17;
+  line(ctx, wb[0].x + wl, wb[0].y + 16, wb[0].x + wl + 10, wb[0].y + 16);
+  ctx.strokeRect(wb[1].x + wl + .5, wb[1].y + 11.5, 9, 9);
+  cross(ctx, wb[2].x + wl + 5, wb[2].y + 16, 3.5);
 
   // 메뉴
   const m = rel($('menu'));
   ctx.fillStyle = C.paper; ctx.fillRect(m.x, m.y, m.w, m.h);
   ctx.fillStyle = '#ececec'; ctx.fillRect(m.x, m.y + m.h - 1, m.w, 1);
   ctx.fillStyle = C.text; ctx.font = UI(12.5);
-  [...$('menu').children].forEach(s => { const r = rel(s); ctx.fillText(s.textContent, r.x + 10, r.y + r.h / 2); });
+  [...$('menu').children].forEach(s => { const r = rel(s); ctx.fillText(s.textContent, r.x + px(s, 'paddingLeft'), r.y + r.h / 2); });
 
   // 본문
   const b = rel(ta);
   ctx.fillStyle = C.paper; ctx.fillRect(b.x, b.y, b.w, b.h);
   ctx.fillStyle = C.text; ctx.font = BODY_FONT;
-  wrap(ctx, ta.value, b.w - 40).forEach((l, i) => ctx.fillText(l, b.x + 20, b.y + 16 + i * 24.5 + 12.25));
+  const bl = px(ta, 'paddingLeft'), br = px(ta, 'paddingRight'), bt = px(ta, 'paddingTop');
+  wrap(ctx, ta.value, b.w - bl - br).forEach((l, i) => ctx.fillText(l, b.x + bl, b.y + bt + i * 24.5 + 12.25));
 
   // 상태 표시줄
-  ctx.font = UI(11.5);
+  ctx.font = UI(px($('status'), 'fontSize'));
   [...$('status').children].forEach((s, i) => {
     const r = rel(s);
     if (i) { ctx.fillStyle = C.border; ctx.fillRect(r.x, r.y + r.h / 2 - 7, 1, 14); }
-    ctx.fillStyle = C.sub; ctx.fillText(s.textContent, r.x + 14, r.y + r.h / 2);
+    ctx.fillStyle = C.sub; ctx.fillText(s.textContent, r.x + px(s, 'paddingLeft'), r.y + r.h / 2);
   });
   ctx.restore();
 
